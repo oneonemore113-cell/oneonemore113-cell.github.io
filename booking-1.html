@@ -1,0 +1,893 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>رزرو وقت</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Playfair+Display:wght@700;900&display=swap');
+@import url('https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-Variable-font-face.css');
+@import url('https://fonts.googleapis.com/css2?family=Noto+Naskh+Arabic:wght@700&display=swap');
+
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#f5f4f0;--surface:#fff;--border:#e2e0d8;--text:#1a1916;
+  --muted:#8a8880;--accent:#2d5a3d;--accent-light:#e8f0eb;
+  --danger:#c0392b;--danger-light:#fdf0ee;
+  --warn:#7a4f00;--warn-light:#fff8e6;
+  --mono:'DM Mono',monospace;--sans:'Vazirmatn',sans-serif;
+}
+body{font-family:var(--sans);background:var(--bg);color:var(--text);min-height:100vh}
+
+/* ── VIEWS ── */
+.view{display:none;min-height:100vh}.view.active{display:block}
+#landing{display:none;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;padding:2rem;gap:2rem}
+#landing.active{display:flex}
+
+.brand h1{font-size:2rem;font-weight:700;text-align:center}
+.brand p{color:var(--muted);font-size:.9rem;text-align:center;margin-top:.4rem}
+
+.landing-cards{display:flex;flex-direction:column;gap:1rem;width:100%;max-width:400px}
+.landing-card{
+  position:relative;overflow:hidden;
+  background:var(--surface);border:1.5px solid var(--border);
+  border-radius:20px;padding:2rem 1.5rem;
+  cursor:pointer;transition:all .2s;
+  text-align:center;
+  box-shadow:0 2px 12px rgba(0,0,0,.05)
+}
+.landing-card::before{
+  content:'';position:absolute;inset:0;
+  background:linear-gradient(135deg,rgba(45,90,61,.06) 0%,transparent 60%);
+  pointer-events:none
+}
+.landing-card:hover{
+  border-color:var(--accent);
+  box-shadow:0 8px 32px rgba(45,90,61,.15);
+  transform:translateY(-3px)
+}
+.landing-card:active{transform:translateY(0)}
+.landing-card .card-emoji{font-size:2.2rem;margin-bottom:.65rem;display:block;filter:drop-shadow(0 2px 4px rgba(0,0,0,.12))}
+.landing-card h3{
+  font-family:'Noto Naskh Arabic','Vazirmatn',sans-serif;
+  font-size:1.6rem;font-weight:700;
+  color:var(--text);letter-spacing:.01em
+}
+.landing-card .card-line{
+  width:40px;height:2px;
+  background:linear-gradient(90deg,var(--accent),transparent);
+  margin:.6rem auto 0;border-radius:2px;
+  transition:width .2s
+}
+.landing-card:hover .card-line{width:70px}
+
+/* admin button fixed top-left */
+#adminEntryBtn{position:fixed;top:.85rem;left:.85rem;z-index:100;background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:.35rem .65rem;font-family:var(--sans);font-size:.72rem;color:var(--muted);cursor:pointer;transition:all .15s;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+#adminEntryBtn:hover{border-color:var(--accent);color:var(--accent)}
+/* admin login modal */
+#adminModal{display:none;position:fixed;inset:0;z-index:200;background:rgba(0,0,0,.45);align-items:center;justify-content:center;padding:1.5rem}
+#adminModal.open{display:flex}
+#adminModalBox{background:var(--surface);border-radius:14px;padding:1.75rem;width:100%;max-width:340px;position:relative}
+#adminModalBox h3{font-size:1rem;font-weight:700;margin-bottom:.2rem}
+#adminModalBox .sub{font-size:.8rem;color:var(--muted);margin-bottom:1.25rem}
+#adminModalMsg{padding:.65rem .85rem;border-radius:8px;font-size:.82rem;margin-bottom:.75rem;display:none;background:var(--danger-light);color:var(--danger)}
+.modal-close{position:absolute;top:.75rem;left:.75rem;background:none;border:none;font-size:1.2rem;color:var(--muted);cursor:pointer;line-height:1}
+
+/* ── SHARED ── */
+.app-header{border-bottom:1px solid var(--border);background:var(--surface);padding:1rem 1.5rem;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:10}
+.logo{font-size:1rem;font-weight:700}
+.back-btn{font-size:.8rem;color:var(--muted);cursor:pointer;border:none;background:none;font-family:var(--sans)}
+.back-btn:hover{color:var(--text)}
+.container{max-width:520px;margin:0 auto;padding:2rem 1.5rem}
+.section-label{font-size:.95rem;color:var(--text);margin-bottom:.75rem;font-weight:700;padding-right:.2rem}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:1.5rem;margin-bottom:1.25rem}
+.form-group{margin-bottom:1.25rem}.form-group:last-child{margin-bottom:0}
+label{display:block;font-size:.8rem;color:var(--muted);margin-bottom:.4rem;font-weight:500}
+input[type=text],input[type=tel]{width:100%;padding:.65rem .85rem;border:1px solid var(--border);border-radius:8px;font-family:var(--sans);font-size:.9rem;color:var(--text);background:var(--bg);outline:none;transition:border-color .15s;text-align:right;direction:rtl}
+input[type=tel]{direction:ltr;text-align:left;letter-spacing:.05em}
+input:focus{border-color:var(--accent);background:#fff}
+.time-row{display:grid;grid-template-columns:1fr 1fr;gap:.75rem}
+.btn{width:100%;padding:.75rem;border:none;border-radius:8px;font-family:var(--sans);font-size:.9rem;font-weight:600;cursor:pointer;transition:all .15s}
+.btn-primary{background:var(--accent);color:#fff}.btn-primary:hover{background:#224830}
+.btn-secondary{background:transparent;color:var(--muted);border:1px solid var(--border);margin-top:.5rem}
+.btn-secondary:hover{color:var(--text);border-color:var(--text)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+
+/* OTP box */
+.otp-display{background:var(--warn-light);border:1px solid #f0d080;border-radius:8px;padding:1rem;margin-bottom:1rem;text-align:center}
+.otp-display .ol{font-size:.75rem;color:var(--warn);margin-bottom:.3rem}
+.otp-display .oc{font-family:var(--mono);font-size:2rem;font-weight:500;color:var(--warn);letter-spacing:.2em}
+.otp-display .on{font-size:.72rem;color:var(--muted);margin-top:.3rem}
+
+/* msg */
+.msg{padding:.75rem 1rem;border-radius:8px;font-size:.85rem;margin-bottom:1rem;display:none;line-height:1.5}
+.msg.success{background:var(--accent-light);color:var(--accent);display:block}
+.msg.error{background:var(--danger-light);color:var(--danger);display:block}
+
+/* logged in bar */
+.logged-in-bar{background:var(--accent-light);border-bottom:1px solid #c8dfc8;padding:.6rem 1.5rem;font-size:.8rem;color:var(--accent);display:flex;justify-content:space-between;align-items:center}
+.logout-btn{background:none;border:none;font-size:.75rem;color:var(--muted);cursor:pointer;font-family:var(--sans)}
+.logout-btn:hover{color:var(--danger)}
+
+/* 5-day date picker */
+.day-strip{display:flex;gap:.6rem;overflow-x:auto;padding:.25rem .1rem .5rem;scrollbar-width:none}
+.day-strip::-webkit-scrollbar{display:none}
+.day-card{flex:0 0 72px;background:var(--surface);border:2px solid var(--border);border-radius:14px;padding:.75rem .5rem;text-align:center;cursor:pointer;transition:all .15s;user-select:none}
+.day-card:hover{border-color:var(--accent);background:var(--accent-light)}
+.day-card.selected{background:var(--accent);border-color:var(--accent)}
+.day-card.selected .dc-num,.day-card.selected .dc-name,.day-card.selected .dc-month{color:#fff!important}
+.day-card.today-card .dc-num{color:var(--accent)}
+.dc-name{font-size:.68rem;color:var(--muted);margin-bottom:.3rem;font-weight:500}
+.dc-num{font-size:1.5rem;font-weight:700;line-height:1;color:var(--text)}
+.dc-month{font-size:.65rem;color:var(--muted);margin-top:.25rem}
+.day-card.day-closed{opacity:.45;cursor:not-allowed;pointer-events:none;background:var(--bg)}
+
+/* bookings list */
+.bookings-list{display:flex;flex-direction:column;gap:.6rem}
+.booking-item{display:flex;align-items:center;justify-content:space-between;padding:.85rem 1rem;background:var(--bg);border:1px solid var(--border);border-radius:8px;animation:fadeIn .2s ease}
+@keyframes fadeIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
+.booking-left{display:flex;flex-direction:column;gap:.15rem}
+.booking-name{font-size:.85rem;font-weight:600}
+.booking-time{font-family:var(--mono);font-size:.75rem;color:var(--muted);direction:ltr}
+.booking-badge{font-family:var(--mono);font-size:.75rem;background:var(--accent-light);color:var(--accent);padding:.2rem .5rem;border-radius:4px;white-space:nowrap;direction:ltr}
+.cancel-btn{background:var(--danger-light);border:1.5px solid #f5c6c2;font-size:.8rem;color:var(--danger);cursor:pointer;font-family:var(--sans);padding:.4rem .85rem;border-radius:8px;transition:all .15s;white-space:nowrap;font-weight:600}
+.cancel-btn:hover{background:var(--danger);color:#fff;border-color:var(--danger)}
+.cancel-btn:disabled{opacity:.4;cursor:not-allowed}
+.booking-right{display:flex;flex-direction:column;align-items:flex-end;gap:.35rem}
+
+/* baker picker */
+.baker-grid{display:grid;grid-template-columns:1fr 1fr;gap:.75rem;margin-bottom:1rem}
+.baker-card{background:var(--surface);border:2px solid var(--border);border-radius:14px;padding:1.25rem 1rem;text-align:center;cursor:pointer;transition:all .15s;user-select:none}
+.baker-card:hover{border-color:var(--accent);background:var(--accent-light)}
+.baker-card.selected{background:var(--accent);border-color:var(--accent)}
+.baker-card.selected .baker-name,.baker-card.selected .baker-hours{color:#fff!important}
+.baker-icon{font-size:2rem;margin-bottom:.5rem}
+.baker-name{font-size:1rem;font-weight:700;color:var(--text)}
+.baker-hours{font-size:.72rem;color:var(--muted);margin-top:.3rem;line-height:1.5}
+
+/* producer */
+.producer-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem}
+.producer-header h2{font-size:.9rem;font-weight:600}
+.count-badge{font-family:var(--mono);font-size:.75rem;background:var(--text);color:#fff;padding:.2rem .6rem;border-radius:99px}
+.filter-row{display:flex;gap:.5rem;margin-bottom:1rem;flex-wrap:wrap;flex-direction:row-reverse}
+.filter-btn{padding:.35rem .75rem;border:1px solid var(--border);border-radius:99px;background:var(--surface);font-family:var(--sans);font-size:.72rem;cursor:pointer;color:var(--muted);transition:all .1s}
+.filter-btn.active{background:var(--text);color:#fff;border-color:var(--text)}
+.producer-item{display:flex;align-items:center;justify-content:space-between;padding:1rem 1.1rem;background:var(--surface);border:1px solid var(--border);border-radius:8px;margin-bottom:.6rem;animation:fadeIn .2s ease}
+.producer-item .p-name{font-size:.9rem;font-weight:600;margin-bottom:.2rem}
+.producer-item .p-phone{font-family:var(--mono);font-size:.72rem;color:var(--muted);direction:ltr}
+.producer-item .p-date{font-size:.72rem;color:var(--muted);margin-top:.15rem}
+.producer-item .p-time{font-family:var(--mono);font-size:1.1rem;font-weight:500;color:var(--accent);direction:ltr}
+
+.empty-state{text-align:center;padding:2.5rem 1rem;color:var(--muted);font-size:.85rem;line-height:1.6}
+.empty-state .ei{font-size:1.75rem;margin-bottom:.5rem}
+.spinner{text-align:center;padding:2rem;color:var(--muted);font-size:.85rem}
+
+/* confirm modal */
+#confirmModal{display:none;position:fixed;inset:0;z-index:200;background:rgba(0,0,0,.45);align-items:flex-end;justify-content:center;padding-bottom:0}
+#confirmModal.open{display:flex}
+#confirmModalBox{background:var(--surface);border-radius:18px 18px 0 0;padding:1.75rem 1.5rem 2rem;width:100%;max-width:520px;animation:slideUp .25s ease}
+@keyframes slideUp{from{transform:translateY(100%)}to{transform:translateY(0)}}
+#confirmModalBox .cm-title{font-size:1rem;font-weight:700;margin-bottom:1.25rem;text-align:center}
+.cm-slot{background:var(--accent-light);border:1px solid #c8dfc8;border-radius:12px;padding:1.1rem 1.25rem;margin-bottom:1.25rem;display:flex;align-items:center;justify-content:space-between}
+.cm-slot .cm-date{font-size:.85rem;color:var(--accent);font-weight:600}
+.cm-slot .cm-time{font-family:var(--mono);font-size:1.4rem;font-weight:500;color:var(--accent)}
+.cm-user{font-size:.8rem;color:var(--muted);text-align:center;margin-bottom:1.25rem}
+.cm-btns{display:grid;grid-template-columns:1fr 1fr;gap:.75rem}
+.btn-ghost{background:var(--bg);color:var(--text);border:1px solid var(--border)}
+.btn-ghost:hover{border-color:var(--text)}
+
+@media(max-width:400px){.container{padding:1.25rem 1rem}.time-row{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<!-- LANDING -->
+<div id="landing" class="active">
+  <div class="brand">
+    <div style="font-size:3rem;margin-bottom:.2rem">🫓</div>
+    <h1 style="font-size:2.4rem;font-weight:800;letter-spacing:-.03em;color:var(--text)">Pane</h1>
+    <div style="margin-top:.75rem;background:var(--accent-light);border:1px solid #c8dfc8;border-radius:12px;padding:.6rem 1rem;max-width:320px;text-align:center">
+      <p style="font-size:.85rem;color:var(--accent);font-weight:700;line-height:1.8">رزرو نوبت نان<br><span style="font-weight:400;font-size:.8rem">نوبت بگیر، بیا نونت رو بردار — بدون صف!</span></p>
+    </div>
+  </div>
+  <div class="landing-cards">
+    <div class="landing-card" onclick="startFlow('book')">
+      <span class="card-emoji">🗓️</span>
+      <h3>سفارش نان</h3>
+      <div class="card-line"></div>
+    </div>
+    <div class="landing-card" onclick="startFlow('my')">
+      <span class="card-emoji">📋</span>
+      <h3>سفارش‌های من</h3>
+      <div class="card-line"></div>
+    </div>
+  </div>
+  <div class="admin-dot-wrap" style="display:none"></div>
+</div>
+
+<!-- ADMIN LOGIN MODAL -->
+<button id="adminEntryBtn" onclick="openAdminModal()">ادمین</button>
+<div id="adminModal" onclick="closeAdminModalOutside(event)">
+  <div id="adminModalBox">
+    <button class="modal-close" onclick="closeAdminModal()">×</button>
+    <h3>ورود ادمین</h3>
+    <div class="sub">آیدی و رمز عبور را وارد کنید</div>
+    <div class="form-group"><label>آیدی</label><input type="text" id="adminId" placeholder="" enterkeyhint="next" onkeydown="if(event.key==='Enter'){event.preventDefault();document.getElementById('adminPass').focus();}"/></div>
+    <div class="form-group"><label>رمز عبور</label><input type="text" id="adminPass" placeholder="" enterkeyhint="go" onkeydown="if(event.key==='Enter'){event.preventDefault();adminLogin();}"/></div>
+    <div id="adminModalMsg"></div>
+    <button class="btn btn-primary" onclick="adminLogin()">ورود به پنل</button>
+  </div>
+</div>
+
+<!-- OTP VIEW -->
+<div id="otpView" class="view">
+  <div class="app-header">
+    <button class="back-btn" onclick="goLanding()">→ برگشت</button>
+    <span class="logo">ورود</span><span style="width:60px"></span>
+  </div>
+  <div class="container">
+    <div id="otpStep1">
+      <div class="section-label">لطفاً اطلاعات زیر را تکمیل کنید</div>
+      <div class="card">
+        <div class="form-group"><label>نام و نام خانوادگی</label><input type="text" id="otpName" placeholder="" enterkeyhint="next" onkeydown="if(event.key==='Enter'){event.preventDefault();document.getElementById('otpPhone').focus();}"/><span style="font-size:.72rem;color:var(--muted);margin-top:.3rem;display:block">مثال: علی رضایی</span></div>
+        <div class="form-group"><label>شماره موبایل (ایران)</label><input type="tel" id="otpPhone" placeholder="" maxlength="11" inputmode="numeric" enterkeyhint="go" onkeydown="if(event.key==='Enter'){event.preventDefault();sendOtp();}"/><span style="font-size:.72rem;color:var(--muted);margin-top:.3rem;display:block;direction:ltr;text-align:left">09123456789</span></div>
+        <div id="otpMsg1" class="msg"></div>
+        <button class="btn btn-primary" id="sendOtpBtn" onclick="sendOtp()">دریافت کد تأیید</button>
+      </div>
+    </div>
+    <div id="otpStep2" style="display:none">
+      <div class="section-label">کد تأیید را وارد کنید</div>
+      <div class="card">
+        <div id="otpBox" class="otp-display">
+          <div class="ol">⚠️ کد آزمایشی (فقط برای تست)</div>
+          <div class="oc" id="otpCodeDisplay">----</div>
+          <div class="on">در حالت واقعی این کد پیامک می‌شود</div>
+        </div>
+        <div class="form-group"><label>کد ۴ رقمی را وارد کنید</label><input type="tel" id="otpInput" placeholder="----" maxlength="4" inputmode="numeric" enterkeyhint="go" onkeydown="if(event.key==='Enter'){event.preventDefault();verifyOtp();}"/></div>
+        <div id="otpMsg2" class="msg"></div>
+        <button class="btn btn-primary" onclick="verifyOtp()">تأیید و ادامه</button>
+        <button class="btn btn-secondary" onclick="backToPhone()">تغییر شماره</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- BOOK VIEW -->
+<div id="userView" class="view">
+  <div class="app-header">
+    <button class="back-btn" onclick="goLanding()">→ برگشت</button>
+    <span class="logo">🫓 سفارش نان</span><span style="width:60px"></span>
+  </div>
+  <div class="logged-in-bar"><span id="loggedInText"></span><button class="logout-btn" onclick="logout()">خروج</button></div>
+  <div class="container">
+    <div class="section-label">نانوا را انتخاب کنید</div>
+    <div class="card" style="padding:1.25rem">
+      <div class="baker-grid">
+        <div class="baker-card" id="baker_jabour" onclick="selBaker('jabour',this)">
+          <div class="baker-icon">🫓</div>
+          <div class="baker-name">جبور</div>
+        </div>
+        <div class="baker-card" id="baker_ebadi" onclick="selBaker('ebadi',this)">
+          <div class="baker-icon">🫓</div>
+          <div class="baker-name">عبادی</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="section-label">تاریخ رزرو نوبت نان</div>
+    <div class="card" style="padding:1rem 1rem .75rem">
+      <div class="day-strip" id="dayStrip"></div>
+      <div id="jpSelectedDisplay" style="text-align:center;font-size:.82rem;color:var(--accent);font-weight:600;min-height:1.1rem;margin-top:.25rem"></div>
+    </div>
+
+    <div class="section-label">ساعت حضور برای دریافت نان</div>
+    <div class="card" style="padding:1rem">
+      <div id="timeSlotMsg" style="font-size:.8rem;color:var(--muted);text-align:center;padding:.5rem 0;display:none"></div>
+      <div id="timeSlotGrid" style="display:grid;grid-template-columns:repeat(3,1fr);gap:.5rem"></div>
+    </div>
+
+    <div class="section-label">تعداد نان و گزینه‌های سفارش</div>
+    <div class="card">
+      <div class="time-row">
+        <div class="form-group" style="margin-bottom:0">
+          <label>تعداد نان</label>
+          <div style="display:flex;align-items:center;border:1px solid var(--border);border-radius:8px;background:var(--bg);overflow:hidden;height:2.75rem">
+            <button onclick="changeQty(-1)" style="width:2.75rem;height:100%;border:none;background:none;font-size:1.3rem;cursor:pointer;color:var(--text);flex-shrink:0">−</button>
+            <span id="qtyDisplay" style="flex:1;text-align:center;font-family:var(--mono);font-size:1.1rem;font-weight:600">1</span>
+            <button onclick="changeQty(1)" style="width:2.75rem;height:100%;border:none;background:none;font-size:1.3rem;cursor:pointer;color:var(--text);flex-shrink:0">+</button>
+          </div>
+        </div>
+        <div class="form-group" style="margin-bottom:0">
+          <label>کیسه پلاستیک</label>
+          <div onclick="togglePlastic()" id="plasticBox" style="display:flex;align-items:center;justify-content:center;gap:.6rem;border:1px solid var(--border);border-radius:8px;background:var(--bg);height:2.75rem;cursor:pointer;transition:all .15s;user-select:none">
+            <span id="plasticCheck" style="width:1.2rem;height:1.2rem;border:2px solid var(--border);border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:.8rem;transition:all .15s;flex-shrink:0"></span>
+            <span id="plasticLabel" style="font-size:.85rem;color:var(--muted)">نمی‌خوام</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="bookMsg" class="msg"></div>
+    <button class="btn btn-primary" id="bookBtn" onclick="submitBooking()">ثبت سفارش</button>
+  </div>
+</div>
+
+<!-- MY BOOKINGS -->
+<div id="myBookingsView" class="view">
+  <div class="app-header">
+    <button class="back-btn" onclick="goLanding()">→ برگشت</button>
+    <span class="logo">سفارش‌های من</span><span style="width:60px"></span>
+  </div>
+  <div class="logged-in-bar"><span id="loggedInText2"></span><button class="logout-btn" onclick="logout()">خروج</button></div>
+  <div class="container"><div id="myList" class="bookings-list"></div></div>
+</div>
+
+<!-- PRODUCER VIEW -->
+<div id="producerView" class="view">
+  <div class="app-header">
+    <button class="back-btn" onclick="goLanding()">→ برگشت</button>
+    <span class="logo">🫓 پنل نانوا</span>
+    <span style="font-size:.7rem;color:var(--muted)">ادمین</span>
+  </div>
+  <div class="container">
+    <div class="producer-header"><h2>همه رزروها</h2><span class="count-badge" id="totalCount">0</span></div>
+    <div class="filter-row" id="filterRow"><button class="filter-btn active" onclick="filterBy('all',this)">همه</button></div>
+    <div id="producerList"></div>
+  </div>
+</div>
+
+<!-- CONFIRM BOOKING MODAL -->
+<div id="confirmModal" onclick="closeConfirmOutside(event)">
+  <div id="confirmModalBox">
+    <div class="cm-title">تأیید رزرو</div>
+    <div class="cm-slot">
+      <div class="cm-date" id="cmDate"></div>
+      <div class="cm-time" id="cmTime"></div>
+    </div>
+    <div style="background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:.65rem 1rem;margin-bottom:1rem;display:flex;justify-content:space-between;align-items:center">
+      <span style="font-size:.82rem;color:var(--muted)">نانوا</span>
+      <span id="cmBaker" style="font-size:.9rem;font-weight:600;color:var(--text)">—</span>
+    </div>
+    <div style="background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:.65rem 1rem;margin-bottom:1rem;display:flex;justify-content:space-between;align-items:center">
+      <span style="font-size:.82rem;color:var(--muted)">تعداد</span>
+      <span id="cmQty" style="font-family:var(--mono);font-size:1rem;font-weight:600;color:var(--text)">1</span>
+    </div>
+    <div class="cm-user" id="cmUser"></div>
+    <div class="cm-btns">
+      <button class="btn btn-ghost" onclick="closeConfirm()">انصراف</button>
+      <button class="btn btn-primary" id="cmConfirmBtn" onclick="confirmBooking()">بله، ثبت کن</button>
+    </div>
+  </div>
+</div>
+
+<!-- CANCEL BOOKING MODAL -->
+<div id="cancelModal" onclick="if(event.target===this)closeCancelModal()" style="display:none;position:fixed;inset:0;z-index:200;background:rgba(0,0,0,.45);align-items:flex-end;justify-content:center;padding-bottom:0">
+  <div style="background:var(--surface);border-radius:18px 18px 0 0;padding:1.75rem 1.5rem 2rem;width:100%;max-width:520px;animation:slideUp .25s ease">
+    <div style="font-size:1.1rem;text-align:center;margin-bottom:.5rem">🗑️</div>
+    <div style="font-size:1rem;font-weight:700;text-align:center;margin-bottom:.5rem">لغو رزرو</div>
+    <div style="font-size:.85rem;color:var(--muted);text-align:center;margin-bottom:1.25rem">آیا مطمئنی که می‌خوای این رزرو رو لغو کنی؟</div>
+    <div style="background:var(--danger-light);border:1px solid #f5c6c2;border-radius:10px;padding:.85rem 1rem;margin-bottom:1.25rem;display:flex;align-items:center;justify-content:space-between">
+      <div id="cancelModalDate" style="font-size:.85rem;color:var(--danger);font-weight:600"></div>
+      <div id="cancelModalTime" style="font-family:'DM Mono',monospace;font-size:1.2rem;font-weight:500;color:var(--danger)"></div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:.75rem">
+      <button class="btn btn-ghost" onclick="closeCancelModal()">نه، بمونه</button>
+      <button class="btn btn-primary" id="cancelConfirmBtn" onclick="doCancel()" style="background:var(--danger)">بله، لغو کن</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ══════════════════════════════════════
+// CONFIG — فقط این خط رو عوض کن
+// ══════════════════════════════════════
+const API = 'api.php';
+const ADMIN_SECRET = 'admin_change_this_secret_key_2024'; // باید با config.php یکی باشه
+
+// ══════════════════════════════════════
+// JALALI UTILS
+// ══════════════════════════════════════
+function g2j(gy,gm,gd){const g_d=[0,31,59,90,120,151,181,212,243,273,304,334];let gy2=gm>2?gy+1:gy;let days=355666+(365*gy)+Math.floor((gy2+3)/4)-Math.floor((gy2+99)/100)+Math.floor((gy2+399)/400)+gd+g_d[gm-1];let jy=-1595+(33*Math.floor(days/12053));days%=12053;jy+=4*Math.floor(days/1461);days%=1461;if(days>365){jy+=Math.floor((days-1)/365);days=(days-1)%365;}let jm,jd;if(days<186){jm=1+Math.floor(days/31);jd=1+(days%31);}else{days-=186;jm=7+Math.floor(days/30);jd=1+(days%30);}return[jy,jm,jd];}
+function j2g(jy,jm,jd){jy+=1595;let days=-355668+(365*jy)+Math.floor(jy/33)*8+Math.floor(((jy%33)+3)/4)+jd+(jm<7?(jm-1)*31:((jm-7)*30)+186);let gy=400*Math.floor(days/146097);days%=146097;if(days>36524){gy+=100*Math.floor(--days/36524);days%=36524;if(days>=365)days++;}gy+=4*Math.floor(days/1461);days%=1461;if(days>365){gy+=Math.floor((days-1)/365);days=(days-1)%365;}let gd=days+1;const sa=[0,31,(gy%4==0&&gy%100!=0||gy%400==0)?29:28,31,30,31,30,31,31,30,31,30,31];let gm=0;for(let i=1;i<=12;i++){if(gd<=sa[i]){gm=i;break;}gd-=sa[i];}return[gy,gm,gd];}
+function todayJ(){const n=new Date();return g2j(n.getFullYear(),n.getMonth()+1,n.getDate());}
+function jMonthDays(jy,jm){return jm<=6?31:jm<=11?30:29;}
+function jMonthName(jm){return['فروردین','اردیبهشت','خرداد','تیر','مرداد','شهریور','مهر','آبان','آذر','دی','بهمن','اسفند'][jm-1];}
+function jDow(jy,jm,jd){const[gy,gm,gd]=j2g(jy,jm,jd);return(new Date(gy,gm-1,gd).getDay()+1)%7;}
+function fmtJ(jy,jm,jd){return`${jy}/${String(jm).padStart(2,'0')}/${String(jd).padStart(2,'0')}`;}
+
+// ── 5-DAY STRIP ──
+const J_WEEKDAYS=['شنبه','یکشنبه','دوشنبه','سه‌شنبه','چهارشنبه','پنجشنبه','جمعه'];
+// روزهای تعطیل: 0=شنبه,1=یکشنبه,...,6=جمعه  (یکشنبه=1 تعطیل)
+const CLOSED_DAYS=[1];
+// ساعت‌های کاری
+const TIME_SLOTS=[
+  '08:00','08:30','09:00','09:30','10:00','10:30','11:00','11:30','12:00',
+  '17:00','17:30','18:00','18:30','19:00','19:30','20:00','20:30','21:00'
+];
+let selY=null,selM=null,selD=null,selTime=null;
+let _plastic=false;
+
+function togglePlastic(){
+  _plastic=!_plastic;
+  const box=document.getElementById('plasticBox');
+  const chk=document.getElementById('plasticCheck');
+  const lbl=document.getElementById('plasticLabel');
+  if(_plastic){
+    box.style.background='var(--accent-light)';
+    box.style.borderColor='var(--accent)';
+    chk.style.background='var(--accent)';
+    chk.style.borderColor='var(--accent)';
+    chk.textContent='✓';
+    chk.style.color='#fff';
+    lbl.textContent='می‌خوام';
+    lbl.style.color='var(--accent)';
+  } else {
+    box.style.background='var(--bg)';
+    box.style.borderColor='var(--border)';
+    chk.style.background='';
+    chk.style.borderColor='var(--border)';
+    chk.textContent='';
+    lbl.textContent='نمی‌خوام';
+    lbl.style.color='var(--muted)';
+  }
+}
+
+function initPicker(){
+  selY=null;selM=null;selD=null;selTime=null;_plastic=false;_baker=null;
+  // reset baker UI
+  document.querySelectorAll('.baker-card').forEach(c=>c.classList.remove('selected'));
+  // reset plastic UI
+  const box=document.getElementById('plasticBox');
+  const chk=document.getElementById('plasticCheck');
+  const lbl=document.getElementById('plasticLabel');
+  if(box){box.style.background='var(--bg)';box.style.borderColor='var(--border)';}
+  if(chk){chk.style.background='';chk.style.borderColor='var(--border)';chk.textContent='';}
+  if(lbl){lbl.textContent='نمی‌خوام';lbl.style.color='var(--muted)';}
+
+  const strip=document.getElementById('dayStrip');
+  const[ty,tm,td]=todayJ();
+  let html='';
+  for(let i=0;i<7;i++){
+    const gBase=j2g(ty,tm,td);
+    const gDate=new Date(gBase[0],gBase[1]-1,gBase[2]+i);
+    const[jy,jm,jd]=g2j(gDate.getFullYear(),gDate.getMonth()+1,gDate.getDate());
+    const dowIdx=(gDate.getDay()+1)%7; // 0=sat
+    const isClosed=CLOSED_DAYS.includes(dowIdx);
+    const isToday=(i===0);
+    html+=`<div class="day-card${isToday?' today-card':''}${isClosed?' day-closed':''}"
+      id="dc_${i}" onclick="selDayCard(${jy},${jm},${jd},${i},${isClosed})">
+      <div class="dc-name">${isClosed?'تعطیل':isToday?'امروز':J_WEEKDAYS[dowIdx]}</div>
+      <div class="dc-num" style="${isClosed?'color:var(--muted)':''}">${jd}</div>
+      <div class="dc-month">${jMonthName(jm)}</div>
+    </div>`;
+  }
+  strip.innerHTML=html;
+  document.getElementById('jpSelectedDisplay').textContent='';
+  renderTimeSlots(false);
+}
+
+function selDayCard(jy,jm,jd,idx,isClosed){
+  if(isClosed)return;
+  selY=jy;selM=jm;selD=jd;selTime=null;
+  document.querySelectorAll('.day-card').forEach(c=>c.classList.remove('selected'));
+  document.getElementById('dc_'+idx).classList.add('selected');
+  document.getElementById('jpSelectedDisplay').textContent=`📅 ${jMonthName(jm)} ${jd}، ${jy}`;
+  renderTimeSlots(true);
+}
+
+function renderTimeSlots(show){
+  const grid=document.getElementById('timeSlotGrid');
+  const msg=document.getElementById('timeSlotMsg');
+  if(!show){
+    grid.innerHTML='';
+    msg.style.display='block';
+    msg.textContent='ابتدا تاریخ را انتخاب کنید';
+    return;
+  }
+  msg.style.display='none';
+  grid.innerHTML=TIME_SLOTS.map(t=>`
+    <button onclick="selTimeSlot('${t}',this)"
+      style="padding:.6rem .2rem;border:1px solid var(--border);border-radius:8px;
+             background:var(--bg);font-family:var(--mono);font-size:.85rem;
+             cursor:pointer;transition:all .15s;color:var(--text)"
+      id="ts_${t.replace(':','_')}">${t}</button>
+  `).join('');
+}
+
+function selTimeSlot(t, btn){
+  selTime=t;
+  document.querySelectorAll('#timeSlotGrid button').forEach(b=>{
+    b.style.background='var(--bg)';
+    b.style.borderColor='var(--border)';
+    b.style.color='var(--text)';
+    b.style.fontWeight='normal';
+  });
+  btn.style.background='var(--accent)';
+  btn.style.borderColor='var(--accent)';
+  btn.style.color='#fff';
+  btn.style.fontWeight='600';
+}
+
+// ══════════════════════════════════════
+// SESSION
+// ══════════════════════════════════════
+function getSession(){return JSON.parse(sessionStorage.getItem('ts_sess')||'null');}
+function setSession(o){sessionStorage.setItem('ts_sess',JSON.stringify(o));}
+function clearSession(){sessionStorage.removeItem('ts_sess');}
+
+// ══════════════════════════════════════
+// MOCK API — حالت تست (بدون سرور)
+// وقتی هاست خریدی، این بخش رو با
+// نسخه واقعی جایگزین کن
+// ══════════════════════════════════════
+const TEST_MODE = true; // وقتی هاست خریدی: false کن
+
+// storage helpers
+function dbGet(k){return JSON.parse(localStorage.getItem('mock_'+k)||'[]');}
+function dbSet(k,v){localStorage.setItem('mock_'+k,JSON.stringify(v));}
+
+let _otpStore = {}; // phone -> {code, expires, name}
+
+async function api(action, body={}, method='POST'){
+  if(!TEST_MODE){
+    // ── نسخه واقعی با سرور ──
+    try{
+      const opts = method==='GET'
+        ?{method:'GET'}
+        :{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)};
+      const url = method==='GET'?`${API}?action=${action}&${new URLSearchParams(body)}`:`${API}?action=${action}`;
+      const r = await fetch(url, opts);
+      return await r.json();
+    }catch(e){return{ok:false,msg:'خطای شبکه — لطفاً دوباره امتحان کنید'};}
+  }
+
+  // ── حالت تست ──
+  await new Promise(r=>setTimeout(r,400)); // شبیه‌سازی تأخیر شبکه
+
+  if(action==='send_otp'){
+    const {name,phone}=body;
+    if(!name) return {ok:false,msg:'نام را وارد کنید'};
+    if(!/^09[0-9]{9}$/.test(phone)) return {ok:false,msg:'شماره موبایل ایرانی معتبر نیست'};
+    const code=String(Math.floor(1000+Math.random()*9000));
+    _otpStore[phone]={code,name,expires:Date.now()+120000};
+    // ذخیره کاربر
+    let users=dbGet('users');
+    const idx=users.findIndex(u=>u.phone===phone);
+    const uid=idx>=0?users[idx].id:(users.length?Math.max(...users.map(u=>u.id))+1:1);
+    if(idx>=0)users[idx].name=name; else users.push({id:uid,name,phone});
+    dbSet('users',users);
+    return {ok:true,msg:'کد ارسال شد',data:{otp_test:code}};
+  }
+
+  if(action==='verify_otp'){
+    const {phone,code}=body;
+    const rec=_otpStore[phone];
+    if(!rec) return {ok:false,msg:'کد یافت نشد. دوباره درخواست کنید'};
+    if(Date.now()>rec.expires) return {ok:false,msg:'کد منقضی شده. دوباره درخواست کنید'};
+    if(rec.code!==code) return {ok:false,msg:'کد اشتباه است'};
+    delete _otpStore[phone];
+    const user=dbGet('users').find(u=>u.phone===phone);
+    return {ok:true,msg:'ورود موفق',data:{user_id:user.id,name:user.name,phone:user.phone}};
+  }
+
+  if(action==='book'){
+    const {user_id,jalali_date,hour,minute,quantity,plastic,baker}=body;
+    const bookings=dbGet('bookings');
+    // یک سفارش در روز
+    const alreadyToday=bookings.find(b=>Number(b.user_id)===Number(user_id)&&b.jalali_date===jalali_date);
+    if(alreadyToday) return {ok:false,msg:'شما برای این روز قبلاً سفارش ثبت کرده‌اید. هر شماره فقط یک سفارش در روز می‌تواند ثبت کند.'};
+    const newM=hour*60+minute;
+    for(const b of bookings){
+      if(b.jalali_date!==jalali_date)continue;
+      const bM=b.hour*60+b.minute;
+      if(Math.abs(bM-newM)<5){
+        const fmt=x=>`${String(Math.floor(x/60)).padStart(2,'0')}:${String(x%60).padStart(2,'0')}`;
+        let sug='';
+        if(bM+5<=1439)sug+=` می‌توانید ${fmt(bM+5)} یا بعدتر انتخاب کنید.`;
+        if(bM-5>=0)sug+=` یا ${fmt(bM-5)} یا قبل‌تر.`;
+        return {ok:false,msg:'این زمان با سفارش دیگری تداخل دارد.'+sug};
+      }
+    }
+    const id=bookings.length?Math.max(...bookings.map(b=>b.id))+1:1;
+    bookings.push({id,user_id,jalali_date,hour,minute,quantity:parseInt(quantity)||1,plastic:!!plastic,baker:baker||'',booked_at:Date.now()});
+    dbSet('bookings',bookings);
+    return {ok:true,msg:'سفارش ثبت شد'};
+  }
+
+  if(action==='cancel_booking'){
+    const booking_id = parseInt(body.booking_id);
+    const user_id    = parseInt(body.user_id);
+    let bookings = dbGet('bookings');
+    const b = bookings.find(b => Number(b.id)===booking_id && Number(b.user_id)===user_id);
+    if(!b) return {ok:false, msg:'رزرو پیدا نشد'};
+    if(Date.now()-b.booked_at > 30*60*1000) return {ok:false, msg:'مهلت ۳۰ دقیقه‌ای لغو تمام شده است'};
+    dbSet('bookings', bookings.filter(x => Number(x.id)!==booking_id));
+    return {ok:true, msg:'رزرو لغو شد'};
+  }
+
+  if(action==='my_bookings'){
+    const uid = parseInt(body.user_id);
+    const bookings = dbGet('bookings').filter(b => Number(b.user_id)===uid);
+    const user = dbGet('users').find(u => Number(u.id)===uid)||{};
+    const now = Date.now();
+    const result = bookings.map(b=>({...b, name:user.name, phone:user.phone, can_cancel:(now-Number(b.booked_at))<30*60*1000}));
+    result.sort((a,b)=>a.jalali_date.localeCompare(b.jalali_date)||a.hour*60+a.minute-(b.hour*60+b.minute));
+    return {ok:true, msg:'', data:result};
+  }
+
+  if(action==='all_bookings'){
+    const users=dbGet('users');
+    const bookings=dbGet('bookings');
+    const result=bookings.map(b=>{
+      const u=users.find(u=>u.id===b.user_id)||{};
+      return {...b,name:u.name||'نامشخص',phone:u.phone||''};
+    });
+    result.sort((a,b)=>a.jalali_date.localeCompare(b.jalali_date)||a.hour*60+a.minute-(b.hour*60+b.minute));
+    return {ok:true,msg:'',data:result};
+  }
+
+  return {ok:false,msg:'action نامعتبر'};
+}
+
+// ══════════════════════════════════════
+// VIEWS
+// ══════════════════════════════════════
+function showView(id){document.querySelectorAll('.view,#landing').forEach(v=>v.classList.remove('active'));document.getElementById(id).classList.add('active');}
+function goLanding(){document.querySelectorAll('.view,#landing').forEach(v=>v.classList.remove('active'));document.getElementById('landing').classList.add('active');}
+
+let afterLogin='book';
+function startFlow(target){
+  afterLogin=target;
+  const s=getSession();
+  if(s){target==='book'?openBookView():openMyView();return;}
+  showView('otpView');
+  document.getElementById('otpStep1').style.display='block';
+  document.getElementById('otpStep2').style.display='none';
+  document.getElementById('otpMsg1').className='msg';
+  document.getElementById('otpName').value='';
+  document.getElementById('otpPhone').value='';
+}
+
+function openBookView(){const s=getSession();document.getElementById('loggedInText').textContent=`${s.name} | ${s.phone}`;showView('userView');initPicker();}
+function openMyView(){const s=getSession();document.getElementById('loggedInText2').textContent=`${s.name} | ${s.phone}`;showView('myBookingsView');loadMyBookings();}
+function logout(){clearSession();goLanding();}
+function backToPhone(){document.getElementById('otpStep1').style.display='block';document.getElementById('otpStep2').style.display='none';}
+
+// ══════════════════════════════════════
+// OTP
+// ══════════════════════════════════════
+async function sendOtp(){
+  const name=document.getElementById('otpName').value.trim();
+  const phone=document.getElementById('otpPhone').value.trim();
+  const msg=document.getElementById('otpMsg1');
+  msg.className='msg';
+  if(!name)return showMsg(msg,'error','نام را وارد کنید');
+  if(!/^09[0-9]{9}$/.test(phone))return showMsg(msg,'error','شماره موبایل ایرانی معتبر نیست');
+  const btn=document.getElementById('sendOtpBtn');
+  btn.disabled=true;btn.textContent='در حال ارسال...';
+  const r=await api('send_otp',{name,phone});
+  btn.disabled=false;btn.textContent='دریافت کد تأیید';
+  if(!r.ok)return showMsg(msg,'error',r.msg);
+  document.getElementById('otpCodeDisplay').textContent=r.data.otp_test;
+  document.getElementById('otpInput').value='';
+  document.getElementById('otpMsg2').className='msg';
+  document.getElementById('otpStep1').style.display='none';
+  document.getElementById('otpStep2').style.display='block';
+}
+
+async function verifyOtp(){
+  const phone=document.getElementById('otpPhone').value.trim();
+  const code=document.getElementById('otpInput').value.trim();
+  const msg=document.getElementById('otpMsg2');
+  msg.className='msg';
+  const r=await api('verify_otp',{phone,code});
+  if(!r.ok)return showMsg(msg,'error',r.msg);
+  setSession(r.data);
+  afterLogin==='book'?openBookView():openMyView();
+}
+
+// ══════════════════════════════════════
+// BOOKING
+// ══════════════════════════════════════
+let _pendingBooking = null;
+let _qty = 1;
+let _baker = null; // 'jabour' | 'ebadi'
+const BAKER_NAMES = {jabour:'جبور', ebadi:'عبادی'};
+
+function selBaker(id, el){
+  _baker = id;
+  document.querySelectorAll('.baker-card').forEach(c=>c.classList.remove('selected'));
+  el.classList.add('selected');
+}
+
+function changeQty(delta){
+  _qty = Math.max(1, Math.min(99, _qty + delta));
+  document.getElementById('qtyDisplay').textContent = _qty;
+}
+
+function submitBooking(){
+  const s=getSession();if(!s){startFlow('book');return;}
+  const msg=document.getElementById('bookMsg');msg.className='msg';msg.style.display='none';
+  if(!_baker) return showMsg(msg,'error','لطفاً نانوا را انتخاب کنید');
+  if(!selY) return showMsg(msg,'error','لطفاً تاریخ تحویل را انتخاب کنید');
+  if(!selTime) return showMsg(msg,'error','لطفاً ساعت تحویل را انتخاب کنید');
+  const [h,m]=selTime.split(':').map(Number);
+  _pendingBooking={user_id:s.user_id,jalali_date:fmtJ(selY,selM,selD),hour:h,minute:m,quantity:_qty,plastic:_plastic,baker:_baker};
+  document.getElementById('cmDate').textContent=`📅 ${jMonthName(selM)} ${selD}، ${selY}`;
+  document.getElementById('cmTime').textContent=selTime;
+  document.getElementById('cmBaker').textContent=BAKER_NAMES[_baker]||_baker;
+  document.getElementById('cmQty').textContent=_qty+' عدد'+ (_plastic?' + پلاستیک 🛍':'');
+  document.getElementById('cmUser').textContent=`${s.name} | ${s.phone}`;
+  document.getElementById('confirmModal').classList.add('open');
+}
+
+async function confirmBooking(){
+  if(!_pendingBooking)return;
+  const btn=document.getElementById('cmConfirmBtn');
+  btn.disabled=true;btn.textContent='در حال ثبت...';
+  const r=await api('book',_pendingBooking);
+  btn.disabled=false;btn.textContent='بله، ثبت کن';
+  closeConfirm();
+  const msg=document.getElementById('bookMsg');
+  if(!r.ok)return showMsg(msg,'error',r.msg);
+  showMsg(msg,'success',`✓ سفارش ثبت شد! ${_pendingBooking.jalali_date} ساعت ${selTime} — ${_pendingBooking.quantity} عدد${_pendingBooking.plastic?' + پلاستیک':''}`);
+  _pendingBooking=null;
+  _qty=1; document.getElementById('qtyDisplay').textContent='1';
+  selY=selM=selD=selTime=null; initPicker();
+}
+
+function closeConfirm(){document.getElementById('confirmModal').classList.remove('open');}
+function closeConfirmOutside(e){if(e.target===document.getElementById('confirmModal'))closeConfirm();}
+
+// ══════════════════════════════════════
+// MY BOOKINGS
+// ══════════════════════════════════════
+async function loadMyBookings(){
+  const s=getSession();const list=document.getElementById('myList');
+  list.innerHTML='<div class="spinner">در حال بارگذاری...</div>';
+  const r=await api('my_bookings',{user_id:s.user_id},'GET');
+  if(!r.ok){list.innerHTML=`<div class="empty-state"><div class="ei">⚠️</div>${r.msg}</div>`;return;}
+  if(!r.data.length){list.innerHTML='<div class="empty-state"><div class="ei">🔍</div>هنوز رزروی ثبت نکرده‌اید.</div>';return;}
+  list.innerHTML=r.data.map(b=>`
+    <div class="booking-item" id="bi_${b.id}">
+      <div class="booking-left">
+        <span class="booking-name">${b.name}</span>
+        <span class="booking-time">${b.jalali_date}</span>
+        <span style="font-size:.72rem;color:var(--muted)">${b.quantity||1} عدد نان${b.plastic?' + پلاستیک 🛍':''}${b.baker?' · نانوا: '+(BAKER_NAMES[b.baker]||b.baker):''}</span>
+      </div>
+      <div class="booking-right">
+        <span class="booking-badge">${String(b.hour).padStart(2,'0')}:${String(b.minute).padStart(2,'0')}</span>
+        ${b.can_cancel
+          ? `<button class="cancel-btn" onclick="openCancelModal(${b.id},'${b.jalali_date}',${b.hour},${b.minute})">لغو سفارش</button>`
+          : `<span style="font-size:.65rem;color:var(--muted)">غیرقابل لغو</span>`}
+      </div>
+    </div>`).join('');
+}
+
+let _cancelBid = null;
+function openCancelModal(bid, date, hour, minute){
+  _cancelBid = bid;
+  document.getElementById('cancelModalDate').textContent = '📅 ' + date;
+  document.getElementById('cancelModalTime').textContent = String(hour).padStart(2,'0')+':'+String(minute).padStart(2,'0');
+  document.getElementById('cancelModal').style.display = 'flex';
+  document.getElementById('cancelConfirmBtn').disabled = false;
+  document.getElementById('cancelConfirmBtn').textContent = 'بله، لغو کن';
+}
+function closeCancelModal(){
+  document.getElementById('cancelModal').style.display = 'none';
+  _cancelBid = null;
+}
+async function doCancel(){
+  if(!_cancelBid) return;
+  const s = getSession();
+  const btn = document.getElementById('cancelConfirmBtn');
+  btn.disabled = true; btn.textContent = 'در حال لغو...';
+
+  // مستقیم از localStorage حذف کن — بدون نیاز به api call
+  let bookings = dbGet('bookings');
+  const bid = Number(_cancelBid);
+  const uid = Number(s.user_id);
+  const found = bookings.find(b => Number(b.id)===bid && Number(b.user_id)===uid);
+
+  if(!found){
+    closeCancelModal();
+    alert('رزرو پیدا نشد');
+    return;
+  }
+  if(Date.now() - Number(found.booked_at) > 30*60*1000){
+    closeCancelModal();
+    alert('مهلت ۳۰ دقیقه‌ای لغو تمام شده است');
+    return;
+  }
+
+  dbSet('bookings', bookings.filter(b => Number(b.id)!==bid));
+  closeCancelModal();
+
+  const item = document.getElementById('bi_'+_cancelBid) || document.getElementById('bi_'+bid);
+  if(item){ item.style.opacity='0'; item.style.transition='opacity .3s'; setTimeout(()=>item.remove(), 300); }
+  // reload list
+  setTimeout(()=>loadMyBookings(), 350);
+}
+
+// ══════════════════════════════════════
+// PRODUCER
+// ══════════════════════════════════════
+let allData=[];
+async function loadProducer(){
+  const list=document.getElementById('producerList');
+  list.innerHTML='<div class="spinner">در حال بارگذاری...</div>';
+  const r=await api('all_bookings',{secret:ADMIN_SECRET},'GET');
+  if(!r.ok){list.innerHTML=`<div class="empty-state"><div class="ei">🔒</div>${r.msg}</div>`;return;}
+  allData=r.data;
+  document.getElementById('totalCount').textContent=allData.length;
+  buildFilters();renderProducer('all');
+}
+function buildFilters(){
+  const dates=[...new Set(allData.map(b=>b.jalali_date))].sort();
+  const row=document.getElementById('filterRow');
+  row.innerHTML=`<button class="filter-btn active" onclick="filterBy('all',this)">همه</button>`;
+  dates.forEach(d=>row.innerHTML+=`<button class="filter-btn" onclick="filterBy('${d}',this)">${d}</button>`);
+}
+function filterBy(date,btn){
+  document.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');renderProducer(date);
+}
+function renderProducer(date){
+  const shown=date==='all'?allData:allData.filter(b=>b.jalali_date===date);
+  const list=document.getElementById('producerList');
+  if(!shown.length){list.innerHTML='<div class="empty-state"><div class="ei">📭</div>هنوز رزروی ثبت نشده.</div>';return;}
+  list.innerHTML=shown.map(b=>`
+    <div class="producer-item">
+      <div>
+        <div class="p-name">${b.name}</div>
+        <div class="p-phone">${b.phone}</div>
+        <div class="p-date">${b.jalali_date}</div>
+        <div style="font-size:.72rem;color:var(--muted);margin-top:.15rem">${b.quantity||1} عدد نان${b.plastic?' + پلاستیک 🛍':''}${b.baker?' · نانوا: '+(BAKER_NAMES[b.baker]||b.baker):''}</div>
+      </div>
+      <div class="p-time">${String(b.hour).padStart(2,'0')}:${String(b.minute).padStart(2,'0')}</div>
+    </div>`).join('');
+}
+
+// ══════════════════════════════════════
+// ADMIN LOGIN MODAL
+// ══════════════════════════════════════
+// آیدی و رمز ادمین — در config.php هم باید همین باشه
+const ADMIN_ID   = 'admin';
+const ADMIN_PASS = '777777';
+
+function openAdminModal(){
+  document.getElementById('adminId').value='';
+  document.getElementById('adminPass').value='';
+  document.getElementById('adminModalMsg').style.display='none';
+  document.getElementById('adminModal').classList.add('open');
+}
+function closeAdminModal(){document.getElementById('adminModal').classList.remove('open');}
+function closeAdminModalOutside(e){if(e.target===document.getElementById('adminModal'))closeAdminModal();}
+function adminLogin(){
+  const id=document.getElementById('adminId').value.trim();
+  const pass=document.getElementById('adminPass').value.trim();
+  const msg=document.getElementById('adminModalMsg');
+  if(id===ADMIN_ID && pass===ADMIN_PASS){
+    closeAdminModal();
+    showView('producerView');
+    loadProducer();
+  } else {
+    msg.textContent='آیدی یا رمز اشتباه است';
+    msg.style.display='block';
+  }
+}
+
+function showMsg(el,type,text){el.className='msg '+type;el.textContent=text;el.style.display='block';}
+
+// ══════════════════════════════════════
+// ROUTING
+// ══════════════════════════════════════
+function checkRoute(){
+  if(window.location.hash==='#admin'){showView('producerView');loadProducer();}
+  else goLanding();
+}
+window.addEventListener('load',checkRoute);
+window.addEventListener('hashchange',checkRoute);
+</script>
+</body>
+</html>
